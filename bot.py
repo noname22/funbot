@@ -59,6 +59,12 @@ class FunBot(pydle.Client):
             if prompt:
                 # Get response from OpenAI with context
                 response = await self.get_openai_response(prompt, target)
+                # Remove bot name prefix if present in response
+                bot_nick = self.config['irc']['nickname']
+                if response.startswith(f"{bot_nick}:") or response.startswith(f"{bot_nick},"):
+                    # Remove the bot name and separator from the response
+                    response = response[len(bot_nick):].lstrip(":, ")
+                
                 # Send response back to the channel/user with rate limiting
                 await self.rate_limited_message(target, response)
                 # Add bot's response to conversation history
@@ -155,7 +161,7 @@ context_lines = 10
 # Rate limiting (seconds between messages)
 rate_limit = 1.0
 # System message to guide the bot's behavior
-system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response."
+system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon."
 """
             with open(config_path, 'w') as f:
                 f.write(basic_config)
