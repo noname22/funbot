@@ -19,6 +19,9 @@ class FunBot(pydle.Client):
         # Conversation history tracking
         self.conversation_history = {}
         self.context_lines = config['openai'].get('context_lines', 10)
+        # Rate limiting - last message time
+        self.last_message_time = 0
+        self.rate_limit = config['openai'].get('rate_limit', 1.0)  # seconds between messages
 
     async def on_connect(self):
         """Join channels when connected"""
@@ -54,8 +57,8 @@ class FunBot(pydle.Client):
             if prompt:
                 # Get response from OpenAI with context
                 response = await self.get_openai_response(prompt, target)
-                # Send response back to the channel/user
-                await self.message(target, response)
+                # Send response back to the channel/user with rate limiting
+                await self.rate_limited_message(target, response)
                 # Add bot's response to conversation history
                 self.conversation_history[target].append({
                     "role": "assistant",
@@ -64,6 +67,22 @@ class FunBot(pydle.Client):
                 # Keep only the last N messages as defined by context_lines
                 if len(self.conversation_history[target]) > self.context_lines:
                     self.conversation_history[target] = self.conversation_history[target][-self.context_lines:]
+
+    async def rate_limited_message(self, target, message):
+        """Send a message with rate limiting"""
+        import time
+        current_time = time.time()
+        time_since_last = current_time - self.last_message_time
+        
+        # If not enough time has passed, wait
+        if time_since_last < self.rate_limit:
+            await asyncio.sleep(self.rate_limit - time_since_last)
+        
+        # Send the message
+        await self.message(target, message)
+        
+        # Update last message time
+        self.last_message_time = time.time()
 
     async def get_openai_response(self, prompt, target):
         """Get a response from OpenAI API with conversation context"""
@@ -124,6 +143,9 @@ api_key = "your-api-key-here"
 base_url = "https://api.openai.com/v1"
 model = "gpt-3.5-turbo"
 context_lines = 10
+
+# Rate limiting (seconds between messages)
+rate_limit = 1.0
 """
             with open(config_path, 'w') as f:
                 f.write(basic_config)

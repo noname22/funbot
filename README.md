@@ -49,6 +49,9 @@ api_key = "your-api-key-here"
 base_url = "https://api.openai.com/v1"
 model = "gpt-3.5-turbo"
 context_lines = 10
+
+# Rate limiting (seconds between messages)
+rate_limit = 1.0
 ```
 
 For OpenRouter or other providers, change the `base_url` accordingly:
@@ -57,6 +60,7 @@ For OpenRouter or other providers, change the `base_url` accordingly:
 ### Configuration Options
 
 - `context_lines`: Number of previous messages to send as context to the OpenAI API (default: 10)
+- `rate_limit`: Minimum number of seconds between messages (default: 1.0)
 
 ## Usage
 
