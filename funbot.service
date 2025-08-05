@@ -1,0 +1,14 @@
+[Unit]
+Description=FunBot IRC Bot
+After=network.target
+
+[Service]
+Type=simple
+User=funbot
+WorkingDirectory=/home/noname/git/funbot
+ExecStart=/home/noname/git/funbot/venv/bin/python bot.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,94 @@
+# FunBot - IRC Bot with OpenAI Integration
+
+An IRC bot written in Python using pydle that connects to LinkNet (or other IRC networks) and responds to messages using OpenAI API.
+
+## Features
+
+- Connects to IRC servers with SSL support
+- Configurable via TOML file
+- Responds to messages when addressed by name
+- Uses OpenAI API (configurable for other providers like OpenRouter)
+- Easy to extend and customize
+
+## Requirements
+
+- Python 3.7+
+- pip
+
+## Installation
+
+1. Clone this repository:
+   ```
+   git clone <repository-url>
+   cd funbot
+   ```
+
+2. Install the required packages:
+   ```
+   pip install -r requirements.txt
+   ```
+
+## Configuration
+
+Edit `config.toml` to set up your bot:
+
+```toml
+# IRC Configuration
+[irc]
+server = "irc.link-net.org"
+port = 6697
+ssl = true
+nickname = "FunBot"
+realname = "FunBot"
+username = "funbot"
+channels = ["#test"]
+
+# OpenAI Configuration
+[openai]
+api_key = "your-api-key-here"
+base_url = "https://api.openai.com/v1"
+model = "gpt-3.5-turbo"
+```
+
+For OpenRouter or other providers, change the `base_url` accordingly:
+- OpenRouter: `https://openrouter.ai/api/v1`
+
+## Usage
+
+### Method 1: Using the startup script (recommended)
+
+```
+./start.sh
+```
+
+The startup script will automatically create a virtual environment and install dependencies if needed.
+
+### Method 2: Direct execution
+
+```
+python bot.py
+```
+
+### Method 3: As a systemd service (Linux)
+
+1. Modify `funbot.service` to match your system configuration
+2. Copy to systemd directory:
+   ```
+   sudo cp funbot.service /etc/systemd/system/
+   ```
+3. Enable and start the service:
+   ```
+   sudo systemctl enable funbot
+   sudo systemctl start funbot
+   ```
+
+In IRC channels, address the bot by its nickname followed by a colon or comma:
+
+```
+FunBot: Hello, how are you?
+FunBot, What's the weather like today?
+```
+
+## License
+
+MIT
