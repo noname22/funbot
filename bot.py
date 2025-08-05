@@ -91,7 +91,7 @@ class FunBot(pydle.Client):
     async def web_search(self, query):
         """Perform a web search using DuckDuckGo"""
         try:
-            from duckduckgo_search import DDGS
+            from ddgs import DDGS
             with DDGS() as ddgs:
                 results = ddgs.text(query, max_results=5)
                 formatted_results = []

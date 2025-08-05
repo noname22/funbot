@@ -15,7 +15,7 @@ An IRC bot written in Python using pydle that connects to LinkNet (or other IRC 
 - Python 3.7+
 - pip
 
-Note: The bot uses the DuckDuckGo search API, which requires the `duckduckgo-search` package.
+Note: The bot uses the DuckDuckGo search API, which requires the `ddgs` package (formerly known as `duckduckgo-search`).
 
 ## Installation
 
@@ -30,7 +30,7 @@ Note: The bot uses the DuckDuckGo search API, which requires the `duckduckgo-sea
    pip install -r requirements.txt
    ```
 
-This will install all necessary dependencies including `duckduckgo-search` for web search functionality.
+This will install all necessary dependencies including `ddgs` for web search functionality.
 
 ## Configuration
 
