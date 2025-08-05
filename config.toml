@@ -11,6 +11,8 @@ nickname = "FunBot"
 realname = "FunBot"
 username = "funbot"
 channels = ["#test"]
+# Alternative names the bot will respond to (useful when primary nickname is taken)
+alternative_names = []
 
 # OpenAI Configuration
 [openai]

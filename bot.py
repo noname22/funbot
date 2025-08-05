@@ -51,30 +51,41 @@ class FunBot(pydle.Client):
         if source == self.config['irc']['nickname']:
             return
 
-        # Check if the message is addressing the bot
+        # Check if the message is addressing the bot (primary name or alternative names)
         bot_nick = self.config['irc']['nickname']
-        if message.startswith(f"{bot_nick}:") or message.startswith(f"{bot_nick},") or message.startswith(f"{bot_nick} "):
-            # Remove the bot name and separator from the message
-            prompt = message[len(bot_nick):].lstrip(":, ")
-            if prompt:
-                # Get response from OpenAI with context
-                response = await self.get_openai_response(prompt, target)
-                # Remove bot name prefix if present in response
-                bot_nick = self.config['irc']['nickname']
-                if response.startswith(f"{bot_nick}:") or response.startswith(f"{bot_nick},"):
+        alternative_nicks = self.config['irc'].get('alternative_names', [])
+        all_nicks = [bot_nick] + alternative_nicks
+        
+        addressed_to_bot = False
+        prompt = ""
+        
+        for nick in all_nicks:
+            if message.startswith(f"{nick}:") or message.startswith(f"{nick},") or message.startswith(f"{nick} "):
+                # Remove the bot name and separator from the message
+                prompt = message[len(nick):].lstrip(":, ")
+                addressed_to_bot = True
+                break
+        
+        if addressed_to_bot and prompt:
+            # Get response from OpenAI with context
+            response = await self.get_openai_response(prompt, target)
+            # Remove bot name prefix if present in response
+            for nick in all_nicks:
+                if response.startswith(f"{nick}:") or response.startswith(f"{nick},"):
                     # Remove the bot name and separator from the response
-                    response = response[len(bot_nick):].lstrip(":, ")
-                
-                # Send response back to the channel/user with rate limiting
-                await self.rate_limited_message(target, response)
-                # Add bot's response to conversation history
-                self.conversation_history[target].append({
-                    "role": "assistant",
-                    "content": f"{self.config['irc']['nickname']}: {response}"
-                })
-                # Keep only the last N messages as defined by context_lines
-                if len(self.conversation_history[target]) > self.context_lines:
-                    self.conversation_history[target] = self.conversation_history[target][-self.context_lines:]
+                    response = response[len(nick):].lstrip(":, ")
+                    break
+            
+            # Send response back to the channel/user with rate limiting
+            await self.rate_limited_message(target, response)
+            # Add bot's response to conversation history
+            self.conversation_history[target].append({
+                "role": "assistant",
+                "content": f"{self.config['irc']['nickname']}: {response}"
+            })
+            # Keep only the last N messages as defined by context_lines
+            if len(self.conversation_history[target]) > self.context_lines:
+                self.conversation_history[target] = self.conversation_history[target][-self.context_lines:]
 
     async def rate_limited_message(self, target, message):
         """Send a message with rate limiting per line"""
@@ -138,7 +149,7 @@ async def main():
             shutil.copy(default_config, config_path)
             print(f"Created default config at {config_path}")
         else:
-            # Create a basic config if no default exists
+# Create a basic config if no default exists
             basic_config = """# IRC Configuration
 [irc]
 server = "irc.link-net.org"
@@ -148,6 +159,8 @@ nickname = "FunBot"
 realname = "FunBot"
 username = "funbot"
 channels = ["#test"]
+# Alternative names the bot will respond to (useful when primary nickname is taken)
+alternative_names = []
 
 # OpenAI Configuration
 [openai]
@@ -158,7 +171,7 @@ context_lines = 10
 
 # Bot Configuration
 [bot]
-# Rate limiting (seconds between messages)
+# Rate limiting (seconds between lines sent to IRC)
 rate_limit = 1.0
 # System message to guide the bot's behavior
 system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon."

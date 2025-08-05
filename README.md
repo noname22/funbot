@@ -42,6 +42,8 @@ nickname = "FunBot"
 realname = "FunBot"
 username = "funbot"
 channels = ["#test"]
+# Alternative names the bot will respond to (useful when primary nickname is taken)
+alternative_names = ["FunBot1", "FunBot2"]
 
 # OpenAI Configuration
 [openai]
@@ -65,7 +67,8 @@ For OpenRouter or other providers, change the `base_url` accordingly:
 
 - `context_lines`: Number of previous messages to send as context to the OpenAI API (default: 10)
 - `rate_limit`: Minimum number of seconds between lines sent to IRC (default: 1.0) - Located in the `[bot]` section
-- `system_message`: System message to guide the bot's behavior (default: "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response.") - Located in the `[bot]` section
+- `system_message`: System message to guide the bot's behavior (default: "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon.") - Located in the `[bot]` section
+- `alternative_names`: List of alternative names the bot will respond to (default: []) - Located in the `[irc]` section
 
 ### Customizing the System Message
 
@@ -76,6 +79,18 @@ You can customize the system message to change the bot's behavior. For example:
 - Give it a specific personality or role
 
 The system message is sent to the OpenAI API as the first message with role "system", which strongly influences the AI's behavior.
+
+### Using Alternative Names
+
+If your primary nickname is taken on a server, you can specify alternative names that the bot will also respond to. This is particularly useful when running the bot on multiple servers where the primary nickname might be unavailable.
+
+Set the `alternative_names` parameter in the `[irc]` section as a list of strings:
+
+```toml
+alternative_names = ["FunBot1", "FunBot2", "FunBot_"]
+```
+
+The bot will respond to messages addressed to any of these names using the same colon, comma, or space separators as the primary name.
 
 ## Usage
 
