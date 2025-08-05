@@ -30,7 +30,7 @@ An IRC bot written in Python using pydle that connects to LinkNet (or other IRC 
 
 ## Configuration
 
-Edit `config.toml` to set up your bot:
+The bot will automatically create a configuration file at `~/.config/funbot/config.toml` on first run. You can also manually create this file with the following content:
 
 ```toml
 # IRC Configuration

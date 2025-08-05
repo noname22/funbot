@@ -1,3 +1,7 @@
+# This is a template configuration file.
+# On first run, the bot will create a copy of this file at ~/.config/funbot/config.toml
+# Please edit that file with your actual settings.
+
 # IRC Configuration
 [irc]
 server = "irc.link-net.org"

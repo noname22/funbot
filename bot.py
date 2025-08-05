@@ -58,8 +58,44 @@ class FunBot(pydle.Client):
             return "Sorry, I encountered an error while processing your request."
 
 async def main():
+    # Load configuration from ~/.config/funbot/config.toml
+    import os
+    config_path = os.path.expanduser('~/.config/funbot/config.toml')
+    
+    # Create config directory if it doesn't exist
+    os.makedirs(os.path.dirname(config_path), exist_ok=True)
+    
+    # Check if config file exists, if not, copy the default one
+    if not os.path.exists(config_path):
+        import shutil
+        default_config = 'config.toml'
+        if os.path.exists(default_config):
+            shutil.copy(default_config, config_path)
+            print(f"Created default config at {config_path}")
+        else:
+            # Create a basic config if no default exists
+            basic_config = """# IRC Configuration
+[irc]
+server = "irc.link-net.org"
+port = 6697
+ssl = true
+nickname = "FunBot"
+realname = "FunBot"
+username = "funbot"
+channels = ["#test"]
+
+# OpenAI Configuration
+[openai]
+api_key = "your-api-key-here"
+base_url = "https://api.openai.com/v1"
+model = "gpt-3.5-turbo"
+"""
+            with open(config_path, 'w') as f:
+                f.write(basic_config)
+            print(f"Created basic config at {config_path}")
+    
     # Load configuration
-    with open('config.toml', 'r') as f:
+    with open(config_path, 'r') as f:
         config = toml.load(f)
 
     # Create and connect the bot
