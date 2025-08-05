@@ -23,7 +23,9 @@ context_lines = 10
 
 # Bot Configuration
 [bot]
-# Rate limiting (seconds between messages)
+# Rate limiting (seconds between lines sent to IRC)
 rate_limit = 1.0
+# Maximum line length in bytes (IRC servers typically limit to 512 bytes total)
+max_line_length = 400
 # System message to guide the bot's behavior
 system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon. You have access to a web search tool that you can use to look up current information when needed."

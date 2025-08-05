@@ -23,8 +23,10 @@ class FunBot(pydle.Client):
         # Rate limiting - last message time
         self.last_message_time = 0
         self.rate_limit = config.get('bot', {}).get('rate_limit', 1.0)  # seconds between messages
+        # Maximum line length in bytes
+        self.max_line_length = config.get('bot', {}).get('max_line_length', 400)
         # System message
-        self.system_message = config.get('bot', {}).get('system_message', "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response.")
+        self.system_message = config.get('bot', {}).get('system_message', "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon. You have access to a web search tool that you can use to look up current information when needed.")
 
     async def on_connect(self):
         """Join channels when connected"""
@@ -107,24 +109,59 @@ class FunBot(pydle.Client):
             return [{"error": f"Search failed: {str(e)}"}]
 
     async def rate_limited_message(self, target, message):
-        """Send a message with rate limiting per line"""
+        """Send a message with rate limiting per line and length limiting"""
         import time
         lines = message.split('\n')
         
-        for i, line in enumerate(lines):
-            # For each line, check rate limiting
-            current_time = time.time()
-            time_since_last = current_time - self.last_message_time
+        for line in lines:
+            # Split line into chunks if it's too long (configurable max bytes)
+            chunks = self._split_line_into_chunks(line, self.max_line_length)
             
-            # If not enough time has passed, wait
-            if time_since_last < self.rate_limit:
-                await asyncio.sleep(self.rate_limit - time_since_last)
-            
-            # Send the line
-            await self.message(target, line)
-            
-            # Update last message time
-            self.last_message_time = time.time()
+            for chunk in chunks:
+                # For each chunk, check rate limiting
+                current_time = time.time()
+                time_since_last = current_time - self.last_message_time
+                
+                # If not enough time has passed, wait
+                if time_since_last < self.rate_limit:
+                    await asyncio.sleep(self.rate_limit - time_since_last)
+                
+                # Send the chunk
+                await self.message(target, chunk)
+                
+                # Update last message time
+                self.last_message_time = time.time()
+    
+    def _split_line_into_chunks(self, line, max_bytes):
+        """Split a line into chunks that don't exceed max_bytes when encoded as UTF-8"""
+        if len(line.encode('utf-8')) <= max_bytes:
+            return [line]
+        
+        chunks = []
+        current_chunk = ""
+        
+        for char in line:
+            # Check if adding this character would exceed the limit
+            test_chunk = current_chunk + char
+            if len(test_chunk.encode('utf-8')) > max_bytes:
+                # If current_chunk is empty, we have a single character that's too big
+                # This shouldn't happen with normal text, but let's handle it
+                if not current_chunk:
+                    # Force split the character (this will likely break it)
+                    chunks.append(char)
+                    continue
+                else:
+                    # Add the current chunk to chunks and start a new one
+                    chunks.append(current_chunk)
+                    current_chunk = char
+            else:
+                current_chunk = test_chunk
+        
+        # Don't forget the last chunk
+        if current_chunk:
+            chunks.append(current_chunk)
+        
+        return chunks
 
     async def get_openai_response(self, prompt, target):
         """Get a response from OpenAI API with conversation context and tool calling"""
@@ -255,6 +292,8 @@ context_lines = 10
 [bot]
 # Rate limiting (seconds between lines sent to IRC)
 rate_limit = 1.0
+# Maximum line length in bytes (IRC servers typically limit to 512 bytes total)
+max_line_length = 400
 # System message to guide the bot's behavior
 system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon. You have access to a web search tool that you can use to look up current information when needed."
 """

@@ -60,6 +60,8 @@ context_lines = 10
 [bot]
 # Rate limiting (seconds between lines sent to IRC)
 rate_limit = 1.0
+# Maximum line length in bytes (IRC servers typically limit to 512 bytes total)
+max_line_length = 400
 # System message to guide the bot's behavior
 system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon. You have access to a web search tool that you can use to look up current information when needed."
 ```
@@ -71,7 +73,8 @@ For OpenRouter or other providers, change the `base_url` accordingly:
 
 - `context_lines`: Number of previous messages to send as context to the OpenAI API (default: 10)
 - `rate_limit`: Minimum number of seconds between lines sent to IRC (default: 1.0) - Located in the `[bot]` section
-- `system_message`: System message to guide the bot's behavior (default: "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon.") - Located in the `[bot]` section
+- `max_line_length`: Maximum line length in bytes (default: 400) - Located in the `[bot]` section
+- `system_message`: System message to guide the bot's behavior (default: "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon. You have access to a web search tool that you can use to look up current information when needed.") - Located in the `[bot]` section
 - `alternative_names`: List of alternative names the bot will respond to (default: []) - Located in the `[irc]` section
 
 ### Customizing the System Message
@@ -95,6 +98,20 @@ alternative_names = ["FunBot1", "FunBot2", "FunBot_"]
 ```
 
 The bot will respond to messages addressed to any of these names using the same colon, comma, or space separators as the primary name.
+
+### Line Length Limiting
+
+IRC servers typically have a maximum message length of 512 bytes, which includes protocol overhead. To ensure reliable delivery, the bot limits lines to `max_line_length` bytes (default: 400).
+
+Long lines are automatically split into multiple messages while preserving Unicode characters correctly. The splitting algorithm properly handles multi-byte Unicode characters to avoid breaking them across messages.
+
+You can adjust this limit in the configuration:
+
+```toml
+max_line_length = 400
+```
+
+Setting this value too close to 512 may cause issues with IRC protocol overhead, so it's recommended to keep it at 400 or below.
 
 ### Web Search Capability
 
@@ -149,6 +166,8 @@ The bot will maintain conversation context with other users, sending the last `c
 The bot implements per-line rate limiting, ensuring that each line sent to IRC is delayed by at least `rate_limit` seconds (default: 1.0) from the previous line. This prevents the bot from flooding the IRC channel with multi-line responses.
 
 The bot automatically removes its own name prefix from responses if present, preventing redundant name prefixes in the output.
+
+The bot also implements line length limiting, ensuring that no single line exceeds `max_line_length` bytes (default: 400) when sent to IRC. Lines that are too long are automatically split into multiple messages while preserving Unicode characters correctly.
 
 ## License
 
