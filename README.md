@@ -82,11 +82,12 @@ python bot.py
    sudo systemctl start funbot
    ```
 
-In IRC channels, address the bot by its nickname followed by a colon or comma:
+In IRC channels, address the bot by its nickname followed by a colon, comma, or space:
 
 ```
 FunBot: Hello, how are you?
 FunBot, What's the weather like today?
+FunBot how are you doing?
 ```
 
 ## License

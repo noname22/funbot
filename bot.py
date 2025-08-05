@@ -31,9 +31,9 @@ class FunBot(pydle.Client):
 
         # Check if the message is addressing the bot
         bot_nick = self.config['irc']['nickname']
-        if message.startswith(f"{bot_nick}:") or message.startswith(f"{bot_nick},"):
-            # Remove the bot name and colon/comma from the message
-            prompt = message[len(bot_nick) + 1:].strip()
+        if message.startswith(f"{bot_nick}:") or message.startswith(f"{bot_nick},") or message.startswith(f"{bot_nick} "):
+            # Remove the bot name and separator from the message
+            prompt = message[len(bot_nick):].lstrip(":, ")
             if prompt:
                 # Get response from OpenAI
                 response = await self.get_openai_response(prompt)
