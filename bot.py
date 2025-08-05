@@ -22,6 +22,8 @@ class FunBot(pydle.Client):
         # Rate limiting - last message time
         self.last_message_time = 0
         self.rate_limit = config.get('bot', {}).get('rate_limit', 1.0)  # seconds between messages
+        # System message
+        self.system_message = config.get('bot', {}).get('system_message', "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response.")
 
     async def on_connect(self):
         """Join channels when connected"""
@@ -89,7 +91,7 @@ class FunBot(pydle.Client):
         try:
             # Prepare messages with context
             messages = [
-                {"role": "system", "content": "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. You're in a chat room with multiple users. When responding, only provide your response without including your nickname or a colon."}
+                {"role": "system", "content": self.system_message}
             ]
             
             # Add conversation history as context
@@ -148,6 +150,8 @@ context_lines = 10
 [bot]
 # Rate limiting (seconds between messages)
 rate_limit = 1.0
+# System message to guide the bot's behavior
+system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response."
 """
             with open(config_path, 'w') as f:
                 f.write(basic_config)

@@ -54,6 +54,8 @@ context_lines = 10
 [bot]
 # Rate limiting (seconds between messages)
 rate_limit = 1.0
+# System message to guide the bot's behavior
+system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response."
 ```
 
 For OpenRouter or other providers, change the `base_url` accordingly:
@@ -63,6 +65,17 @@ For OpenRouter or other providers, change the `base_url` accordingly:
 
 - `context_lines`: Number of previous messages to send as context to the OpenAI API (default: 10)
 - `rate_limit`: Minimum number of seconds between messages (default: 1.0) - Located in the `[bot]` section
+- `system_message`: System message to guide the bot's behavior (default: "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response.") - Located in the `[bot]` section
+
+### Customizing the System Message
+
+You can customize the system message to change the bot's behavior. For example:
+- Make the bot more formal or casual
+- Instruct it to respond in a specific language
+- Set different length limits
+- Give it a specific personality or role
+
+The system message is sent to the OpenAI API as the first message with role "system", which strongly influences the AI's behavior.
 
 ## Usage
 

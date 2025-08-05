@@ -23,3 +23,5 @@ context_lines = 10
 [bot]
 # Rate limiting (seconds between messages)
 rate_limit = 1.0
+# System message to guide the bot's behavior
+system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response."
