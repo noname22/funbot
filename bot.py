@@ -21,7 +21,7 @@ class FunBot(pydle.Client):
         self.context_lines = config['openai'].get('context_lines', 10)
         # Rate limiting - last message time
         self.last_message_time = 0
-        self.rate_limit = config['openai'].get('rate_limit', 1.0)  # seconds between messages
+        self.rate_limit = config.get('bot', {}).get('rate_limit', 1.0)  # seconds between messages
 
     async def on_connect(self):
         """Join channels when connected"""
@@ -144,6 +144,8 @@ base_url = "https://api.openai.com/v1"
 model = "gpt-3.5-turbo"
 context_lines = 10
 
+# Bot Configuration
+[bot]
 # Rate limiting (seconds between messages)
 rate_limit = 1.0
 """
