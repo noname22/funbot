@@ -3,6 +3,7 @@ import toml
 import openai
 import asyncio
 import logging
+import json
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -87,6 +88,24 @@ class FunBot(pydle.Client):
             if len(self.conversation_history[target]) > self.context_lines:
                 self.conversation_history[target] = self.conversation_history[target][-self.context_lines:]
 
+    async def web_search(self, query):
+        """Perform a web search using DuckDuckGo"""
+        try:
+            from duckduckgo_search import DDGS
+            with DDGS() as ddgs:
+                results = ddgs.text(query, max_results=5)
+                formatted_results = []
+                for result in results:
+                    formatted_results.append({
+                        "title": result.get("title", ""),
+                        "url": result.get("href", ""),
+                        "snippet": result.get("body", "")
+                    })
+                return formatted_results
+        except Exception as e:
+            logger.error(f"Error performing web search: {e}")
+            return [{"error": f"Search failed: {str(e)}"}]
+
     async def rate_limited_message(self, target, message):
         """Send a message with rate limiting per line"""
         import time
@@ -108,7 +127,7 @@ class FunBot(pydle.Client):
             self.last_message_time = time.time()
 
     async def get_openai_response(self, prompt, target):
-        """Get a response from OpenAI API with conversation context"""
+        """Get a response from OpenAI API with conversation context and tool calling"""
         try:
             # Prepare messages with context
             messages = [
@@ -122,13 +141,76 @@ class FunBot(pydle.Client):
             # Add the current prompt
             messages.append({"role": "user", "content": prompt})
             
+            # Define tools available to the model
+            tools = [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "web_search",
+                        "description": "Search the web for information",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "query": {
+                                    "type": "string",
+                                    "description": "The search query"
+                                }
+                            },
+                            "required": ["query"]
+                        }
+                    }
+                }
+            ]
+            
             response = await self.openai_client.chat.completions.create(
                 model=self.config['openai']['model'],
                 messages=messages,
-                max_tokens=150,
+                tools=tools,
+                tool_choice="auto",
+                max_tokens=300,
                 temperature=0.7
             )
-            return response.choices[0].message.content.strip()
+            
+            # Check if the model wants to call a tool
+            choice = response.choices[0]
+            if choice.finish_reason == "tool_calls" and choice.message.tool_calls:
+                # Process tool calls
+                tool_calls = choice.message.tool_calls
+                tool_responses = []
+                
+                for tool_call in tool_calls:
+                    if tool_call.function.name == "web_search":
+                        # Parse the function arguments
+                        function_args = json.loads(tool_call.function.arguments)
+                        query = function_args.get("query")
+                        
+                        # Perform the web search
+                        search_results = await self.web_search(query)
+                        
+                        # Add the tool response
+                        tool_responses.append({
+                            "tool_call_id": tool_call.id,
+                            "role": "tool",
+                            "name": "web_search",
+                            "content": json.dumps(search_results)
+                        })
+                
+                # Add tool responses to messages
+                messages.append(choice.message)
+                messages.extend(tool_responses)
+                
+                # Get final response after tool calls
+                final_response = await self.openai_client.chat.completions.create(
+                    model=self.config['openai']['model'],
+                    messages=messages,
+                    max_tokens=300,
+                    temperature=0.7
+                )
+                
+                return final_response.choices[0].message.content.strip()
+            else:
+                # Regular response without tool calls
+                return choice.message.content.strip()
         except Exception as e:
             logger.error(f"Error getting OpenAI response: {e}")
             return "Sorry, I encountered an error while processing your request."
@@ -174,7 +256,7 @@ context_lines = 10
 # Rate limiting (seconds between lines sent to IRC)
 rate_limit = 1.0
 # System message to guide the bot's behavior
-system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon."
+system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon. You have access to a web search tool that you can use to look up current information when needed."
 """
             with open(config_path, 'w') as f:
                 f.write(basic_config)

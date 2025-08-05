@@ -15,6 +15,8 @@ An IRC bot written in Python using pydle that connects to LinkNet (or other IRC 
 - Python 3.7+
 - pip
 
+Note: The bot uses the DuckDuckGo search API, which requires the `duckduckgo-search` package.
+
 ## Installation
 
 1. Clone this repository:
@@ -27,6 +29,8 @@ An IRC bot written in Python using pydle that connects to LinkNet (or other IRC 
    ```
    pip install -r requirements.txt
    ```
+
+This will install all necessary dependencies including `duckduckgo-search` for web search functionality.
 
 ## Configuration
 
@@ -57,7 +61,7 @@ context_lines = 10
 # Rate limiting (seconds between lines sent to IRC)
 rate_limit = 1.0
 # System message to guide the bot's behavior
-system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon."
+system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response. Do not prefix your responses with your name and a colon. You have access to a web search tool that you can use to look up current information when needed."
 ```
 
 For OpenRouter or other providers, change the `base_url` accordingly:
@@ -91,6 +95,17 @@ alternative_names = ["FunBot1", "FunBot2", "FunBot_"]
 ```
 
 The bot will respond to messages addressed to any of these names using the same colon, comma, or space separators as the primary name.
+
+### Web Search Capability
+
+The bot has built-in web search functionality using the DuckDuckGo API. When the AI determines that a question requires current information, it can automatically perform a web search and use the results to formulate a response.
+
+The bot will automatically:
+- Search for relevant information when asked factual questions
+- Provide citations for information found
+- Handle search errors gracefully
+
+No additional configuration is required to enable this feature. The AI will automatically decide when to use the web search tool based on the conversation context.
 
 ## Usage
 

@@ -1,3 +1,4 @@
 pydle
 openai
 toml
+duckduckgo-search
