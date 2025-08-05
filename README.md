@@ -52,7 +52,7 @@ context_lines = 10
 
 # Bot Configuration
 [bot]
-# Rate limiting (seconds between messages)
+# Rate limiting (seconds between lines sent to IRC)
 rate_limit = 1.0
 # System message to guide the bot's behavior
 system_message = "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response."
@@ -64,7 +64,7 @@ For OpenRouter or other providers, change the `base_url` accordingly:
 ### Configuration Options
 
 - `context_lines`: Number of previous messages to send as context to the OpenAI API (default: 10)
-- `rate_limit`: Minimum number of seconds between messages (default: 1.0) - Located in the `[bot]` section
+- `rate_limit`: Minimum number of seconds between lines sent to IRC (default: 1.0) - Located in the `[bot]` section
 - `system_message`: System message to guide the bot's behavior (default: "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. Respond with a maximum of a couple of paragraphs. Do not include your own name in the response.") - Located in the `[bot]` section
 
 ### Customizing the System Message
@@ -115,6 +115,8 @@ FunBot how are you doing?
 ```
 
 The bot will maintain conversation context with other users, sending the last `context_lines` messages (default: 10) to the OpenAI API for better contextual responses.
+
+The bot implements per-line rate limiting, ensuring that each line sent to IRC is delayed by at least `rate_limit` seconds (default: 1.0) from the previous line. This prevents the bot from flooding the IRC channel with multi-line responses.
 
 ## License
 

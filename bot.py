@@ -71,20 +71,24 @@ class FunBot(pydle.Client):
                     self.conversation_history[target] = self.conversation_history[target][-self.context_lines:]
 
     async def rate_limited_message(self, target, message):
-        """Send a message with rate limiting"""
+        """Send a message with rate limiting per line"""
         import time
-        current_time = time.time()
-        time_since_last = current_time - self.last_message_time
+        lines = message.split('\n')
         
-        # If not enough time has passed, wait
-        if time_since_last < self.rate_limit:
-            await asyncio.sleep(self.rate_limit - time_since_last)
-        
-        # Send the message
-        await self.message(target, message)
-        
-        # Update last message time
-        self.last_message_time = time.time()
+        for i, line in enumerate(lines):
+            # For each line, check rate limiting
+            current_time = time.time()
+            time_since_last = current_time - self.last_message_time
+            
+            # If not enough time has passed, wait
+            if time_since_last < self.rate_limit:
+                await asyncio.sleep(self.rate_limit - time_since_last)
+            
+            # Send the line
+            await self.message(target, line)
+            
+            # Update last message time
+            self.last_message_time = time.time()
 
     async def get_openai_response(self, prompt, target):
         """Get a response from OpenAI API with conversation context"""
