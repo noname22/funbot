@@ -6,7 +6,7 @@ import logging
 import json
 
 # Set up logging
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 class FunBot(pydle.Client):
@@ -94,6 +94,7 @@ class FunBot(pydle.Client):
         """Perform a web search using DuckDuckGo"""
         try:
             from ddgs import DDGS
+            logger.info(f"Performing web search for query: {query}")
             with DDGS() as ddgs:
                 results = ddgs.text(query, max_results=5)
                 formatted_results = []
@@ -103,6 +104,7 @@ class FunBot(pydle.Client):
                         "url": result.get("href", ""),
                         "snippet": result.get("body", "")
                     })
+                logger.info(f"Web search returned {len(formatted_results)} results")
                 return formatted_results
         except Exception as e:
             logger.error(f"Error performing web search: {e}")
@@ -199,6 +201,7 @@ class FunBot(pydle.Client):
                 }
             ]
             
+            # Initial API call
             response = await self.openai_client.chat.completions.create(
                 model=self.config['openai']['model'],
                 messages=messages,
@@ -208,46 +211,62 @@ class FunBot(pydle.Client):
                 temperature=0.7
             )
             
-            # Check if the model wants to call a tool
-            choice = response.choices[0]
-            if choice.finish_reason == "tool_calls" and choice.message.tool_calls:
-                # Process tool calls
-                tool_calls = choice.message.tool_calls
-                tool_responses = []
+            # Process responses, including potential tool calls
+            while response.choices[0].finish_reason == "tool_calls":
+                choice = response.choices[0]
                 
-                for tool_call in tool_calls:
-                    if tool_call.function.name == "web_search":
-                        # Parse the function arguments
-                        function_args = json.loads(tool_call.function.arguments)
-                        query = function_args.get("query")
-                        
-                        # Perform the web search
-                        search_results = await self.web_search(query)
-                        
-                        # Add the tool response
-                        tool_responses.append({
-                            "tool_call_id": tool_call.id,
-                            "role": "tool",
-                            "name": "web_search",
-                            "content": json.dumps(search_results)
-                        })
-                
-                # Add tool responses to messages
+                # Add the assistant's tool call message to conversation history
                 messages.append(choice.message)
-                messages.extend(tool_responses)
                 
-                # Get final response after tool calls
-                final_response = await self.openai_client.chat.completions.create(
+                # Process tool calls
+                if choice.message.tool_calls:
+                    for tool_call in choice.message.tool_calls:
+                        if tool_call.function.name == "web_search":
+                            try:
+                                # Parse the function arguments
+                                function_args = json.loads(tool_call.function.arguments)
+                                query = function_args.get("query")
+                                
+                                # Perform the web search
+                                search_results = await self.web_search(query)
+                                
+                                # Add the tool response
+                                messages.append({
+                                    "tool_call_id": tool_call.id,
+                                    "role": "tool",
+                                    "name": "web_search",
+                                    "content": json.dumps(search_results)
+                                })
+                            except json.JSONDecodeError as e:
+                                logger.error(f"Error parsing tool arguments: {e}")
+                                messages.append({
+                                    "tool_call_id": tool_call.id,
+                                    "role": "tool",
+                                    "name": "web_search",
+                                    "content": json.dumps([{"error": "Failed to parse search query"}])
+                                })
+                            except Exception as e:
+                                logger.error(f"Error during web search: {e}")
+                                messages.append({
+                                    "tool_call_id": tool_call.id,
+                                    "role": "tool",
+                                    "name": "web_search",
+                                    "content": json.dumps([{"error": f"Search failed: {str(e)}"}])
+                                })
+                
+                # Get next response
+                response = await self.openai_client.chat.completions.create(
                     model=self.config['openai']['model'],
                     messages=messages,
+                    tools=tools,
+                    tool_choice="auto",
                     max_tokens=300,
                     temperature=0.7
                 )
-                
-                return final_response.choices[0].message.content.strip()
-            else:
-                # Regular response without tool calls
-                return choice.message.content.strip()
+            
+            # Return final response
+            content = response.choices[0].message.content
+            return content.strip() if content else "I couldn't find an answer to that question."
         except Exception as e:
             logger.error(f"Error getting OpenAI response: {e}")
             return "Sorry, I encountered an error while processing your request."
