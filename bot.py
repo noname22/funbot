@@ -16,6 +16,9 @@ class FunBot(pydle.Client):
             api_key=config['openai']['api_key'],
             base_url=config['openai']['base_url']
         )
+        # Conversation history tracking
+        self.conversation_history = {}
+        self.context_lines = config['openai'].get('context_lines', 10)
 
     async def on_connect(self):
         """Join channels when connected"""
@@ -25,6 +28,20 @@ class FunBot(pydle.Client):
 
     async def on_message(self, target, source, message):
         """Handle incoming messages"""
+        # Track conversation history for each channel/private message
+        if target not in self.conversation_history:
+            self.conversation_history[target] = []
+            
+        # Add message to conversation history
+        self.conversation_history[target].append({
+            "role": "user" if source != self.config['irc']['nickname'] else "assistant",
+            "content": f"{source}: {message}"
+        })
+        
+        # Keep only the last N messages as defined by context_lines
+        if len(self.conversation_history[target]) > self.context_lines:
+            self.conversation_history[target] = self.conversation_history[target][-self.context_lines:]
+
         # Don't respond to messages from ourselves
         if source == self.config['irc']['nickname']:
             return
@@ -35,20 +52,37 @@ class FunBot(pydle.Client):
             # Remove the bot name and separator from the message
             prompt = message[len(bot_nick):].lstrip(":, ")
             if prompt:
-                # Get response from OpenAI
-                response = await self.get_openai_response(prompt)
+                # Get response from OpenAI with context
+                response = await self.get_openai_response(prompt, target)
                 # Send response back to the channel/user
                 await self.message(target, response)
+                # Add bot's response to conversation history
+                self.conversation_history[target].append({
+                    "role": "assistant",
+                    "content": f"{self.config['irc']['nickname']}: {response}"
+                })
+                # Keep only the last N messages as defined by context_lines
+                if len(self.conversation_history[target]) > self.context_lines:
+                    self.conversation_history[target] = self.conversation_history[target][-self.context_lines:]
 
-    async def get_openai_response(self, prompt):
-        """Get a response from OpenAI API"""
+    async def get_openai_response(self, prompt, target):
+        """Get a response from OpenAI API with conversation context"""
         try:
+            # Prepare messages with context
+            messages = [
+                {"role": "system", "content": "You are a helpful IRC bot. Keep responses concise and appropriate for IRC. You're in a chat room with multiple users. When responding, only provide your response without including your nickname or a colon."}
+            ]
+            
+            # Add conversation history as context
+            if target in self.conversation_history:
+                messages.extend(self.conversation_history[target])
+            
+            # Add the current prompt
+            messages.append({"role": "user", "content": prompt})
+            
             response = await self.openai_client.chat.completions.create(
                 model=self.config['openai']['model'],
-                messages=[
-                    {"role": "system", "content": "You are a helpful IRC bot. Keep responses concise and appropriate for IRC."},
-                    {"role": "user", "content": prompt}
-                ],
+                messages=messages,
                 max_tokens=150,
                 temperature=0.7
             )
@@ -89,6 +123,7 @@ channels = ["#test"]
 api_key = "your-api-key-here"
 base_url = "https://api.openai.com/v1"
 model = "gpt-3.5-turbo"
+context_lines = 10
 """
             with open(config_path, 'w') as f:
                 f.write(basic_config)

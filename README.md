@@ -48,10 +48,15 @@ channels = ["#test"]
 api_key = "your-api-key-here"
 base_url = "https://api.openai.com/v1"
 model = "gpt-3.5-turbo"
+context_lines = 10
 ```
 
 For OpenRouter or other providers, change the `base_url` accordingly:
 - OpenRouter: `https://openrouter.ai/api/v1`
+
+### Configuration Options
+
+- `context_lines`: Number of previous messages to send as context to the OpenAI API (default: 10)
 
 ## Usage
 
@@ -89,6 +94,8 @@ FunBot: Hello, how are you?
 FunBot, What's the weather like today?
 FunBot how are you doing?
 ```
+
+The bot will maintain conversation context with other users, sending the last `context_lines` messages (default: 10) to the OpenAI API for better contextual responses.
 
 ## License
 
